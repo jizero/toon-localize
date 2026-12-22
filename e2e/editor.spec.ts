@@ -1,3 +1,4 @@
+import pages from '../src/pages.json'
 import { test, expect } from '@playwright/test'
 import sharp from 'sharp'
 
