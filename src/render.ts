@@ -11,7 +11,7 @@ function wrap(ctx: CanvasRenderingContext2D, b: Bubble, limit: number) {
         line = next
         continue
       }
-      if (line) lines.push(line)
+      if (line && lines.push(line) >= limit) return null
       line = ''
       for (const char of word) {
         if (!fits(char)) return null
@@ -37,6 +37,7 @@ export function render(ctx: CanvasRenderingContext2D, image: ImageBitmap, bubble
   ctx.textBaseline = 'middle'
   const overflow: string[] = []
   for (const b of bubbles) {
+    if (!b.target.trim()) continue
     let size = 32
     for (; size >= 14; size--) {
       ctx.font = 'bold ' + size + 'px Arial, sans-serif'

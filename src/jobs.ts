@@ -8,6 +8,7 @@ type Job = {
 }
 export type Jobs = Record<string, Job>
 export type JobEvent = { id: string } & (
+  | { type: 'restore' }
   | { type: 'edit', bubbleId: string, target: string }
   | { type: 'start', requestId: number }
   | { type: 'failure', requestId: number }
@@ -25,6 +26,10 @@ export function reduceJob(state: Jobs, event: JobEvent): Jobs {
     } }
   }
   if (!job) return state
+  if (event.type === 'restore') {
+    if (job.status !== 'failure' || !job.bubbles.length) return state
+    return { ...state, [id]: { ...job, status: 'success' } }
+  }
   if (event.type === 'edit') {
     const bubbles = job.bubbles.map(b => b.id === event.bubbleId ? { ...b, target: event.target } : b)
     const editedIds = Array.from(new Set([...job.editedIds, event.bubbleId]))

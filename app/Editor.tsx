@@ -76,7 +76,7 @@ export default function Editor({ allowLive = false }: { allowLive?:boolean }) {
       setResult(job ? { job, overflow } : undefined)
     }
   }, [job, selected, source])
-  const ready = source?.id === selected && job?.status === 'success' && result?.job === job && !result.overflow.length
+  const ready = source?.id === selected && job?.status === 'success' && result?.job === job && !result.overflow.length && job.bubbles.every(b => b.target.trim())
   function save() {
     if (!ready) return
     canvas.current?.toBlob(blob => {
@@ -128,6 +128,8 @@ export default function Editor({ allowLive = false }: { allowLive?:boolean }) {
         {selected}번 원본을 OpenAI로 전송해 분석
       </button>}
       {job?.status === 'failure' && <p role="alert">분석에 실패했어요. 이미지 목록에서 재시도해 주세요.</p>}
+      {job?.status === 'failure' && job.bubbles.length > 0 &&
+        <button onClick={() => dispatch({ type:'restore', id:key(selected) })}>이전 번역 복원</button>}
       {job?.bubbles.map((b, index) => <article key={key(selected)+b.id}>
         <h3><b>{index+1}</b> 말풍선 {index+1} {job.editedIds.includes(b.id) && <small>수정됨</small>}</h3>
         <span>원문 · KO</span>
@@ -136,6 +138,8 @@ export default function Editor({ allowLive = false }: { allowLive?:boolean }) {
           <textarea aria-label={'말풍선 '+(index+1)+' 번역'} rows={2} value={b.target}
             onChange={e => dispatch({ type:'edit', id:key(selected), bubbleId:b.id, target:e.target.value })} />
         </label>
+        {!b.target.trim() &&
+          <p role="alert" className={s.failure}>말풍선 {index+1}에 번역을 입력해 주세요.</p>}
         {result?.job === job && result.overflow.includes(b.id) &&
           <p role="alert" className={s.failure}>말풍선 {index+1}에 글이 다 들어가지 않아요. 번역을 줄여 주세요.</p>}
       </article>)}
