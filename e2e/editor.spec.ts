@@ -11,7 +11,7 @@ test('재시도 후 수정값 유지, 넘침 차단, 원본 크기 저장', asyn
   const save = page.getByRole('button', { name: 'PNG 저장' })
   await input.fill('W'.repeat(500))
   await expect(save).toBeDisabled()
-  await expect(page.getByRole('alert')).toContainText('말풍선 1')
+  await expect(page.locator('article').getByRole('alert')).toContainText('말풍선 1')
   await input.fill('Look up!')
   const download = page.waitForEvent('download')
   await save.click()
