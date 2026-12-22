@@ -3,11 +3,13 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { createDemoAnalyzer } from '../src/demo'
 import { createRequester, reduceJob } from '../src/jobs'
+import { render } from '../src/render'
 import s from './Editor.module.css'
 
 const ids = ['1', '2', '3']
 const labels = { success: '번역 완료', loading: '분석 중', failure: '분석 실패' }
 const paths = {
+  download: 'M12 3V15M7 10L12 15L17 10M4 15V21H20V15',
   brand: 'M3 4H21V17H11L6 21V17H3ZM7 9H17M7 12H13',
   layers: 'M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17',
   retry: 'M3 4V10H9M3 10A9 9 0 1 1 4 16',
@@ -30,6 +32,44 @@ export default function Editor() {
     ids.forEach(id => void request(id, new Blob(), demo))
   }, [demo, request])
   const job = jobs[selected]
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [source, setSource] = useState<{ id:string, image:ImageBitmap }>()
+  const [result, setResult] = useState<{ job:typeof job, overflow:string[] }>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    let bitmap: ImageBitmap | undefined
+    setError('')
+    setSource(undefined)
+    fetch('/demo/' + selected + '.png')
+      .then(response => response.blob())
+      .then(blob => createImageBitmap(blob))
+      .then(image => {
+        if (!active) return image.close()
+        bitmap = image
+        setSource({ id:selected, image })
+      })
+      .catch(() => { if (active) setError('원본을 불러오지 못했어요.') })
+    return () => { active = false; bitmap?.close() }
+  }, [selected])
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d')
+    if (ctx && source?.id === selected && job) {
+      setResult({ job, overflow:render(ctx, source.image, job.bubbles) })
+    }
+  }, [job, selected, source])
+  const ready = source?.id === selected && job?.status === 'success' && result?.job === job && !result.overflow.length
+  function save() {
+    if (!ready) return
+    canvas.current?.toBlob(blob => {
+      if (!blob) return setError('PNG를 저장하지 못했어요.')
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = 'toon-' + selected + '-en.png'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    }, 'image/png')
+  }
   const completed = ids.filter(id => jobs[id]?.status === 'success').length
 
   return <main className={s.studio}>
@@ -37,6 +77,7 @@ export default function Editor() {
       <strong><i><Icon name="brand" /></i>ToonLocalize</strong>
       <span className={s.demo}>데모</span>
       <span className={s.languages}>한국어 <Icon name="arrow" /> 영어</span>
+      <button className={s.save} disabled={!ready} onClick={save}><Icon name="download" />PNG 저장</button>
     </header>
     <nav className={s.nav} aria-label="이미지 목록">
       <h2><Icon name="layers" /> 이미지 <small>{completed} / 3 완료</small></h2>
@@ -57,7 +98,8 @@ export default function Editor() {
     </nav>
     <section className={s.stage}>
       <h2>별이 떨어진 밤 <small>0{selected} / 03</small></h2>
-      <img className={s.preview} src={'/demo/'+selected+'.png'} alt={selected+'번 원본'} />
+      <canvas key={selected} ref={canvas} className={s.preview} width={800} height={1200} aria-label={selected+'번 미리보기'} />
+      {error && <span role="alert">{error}</span>}
       <footer>800 × 1200 px</footer>
     </section>
     <aside className={s.panel}>
@@ -71,6 +113,8 @@ export default function Editor() {
           <textarea aria-label={'말풍선 '+(index+1)+' 번역'} rows={2} value={b.target}
             onChange={e => dispatch({ type:'edit', id:selected, bubbleId:b.id, target:e.target.value })} />
         </label>
+        {result?.job === job && result.overflow.includes(b.id) &&
+          <p role="alert" className={s.failure}>말풍선 {index+1}에 글이 다 들어가지 않아요. 번역을 줄여 주세요.</p>}
       </article>)}
     </aside>
   </main>
