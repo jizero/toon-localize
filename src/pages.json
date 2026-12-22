@@ -1,0 +1,62 @@
+{
+  "1": [
+    {
+      "id": "a",
+      "source": "방금 봤어?",
+      "target": "Did you see that?",
+      "x": 70,
+      "y": 90,
+      "width": 400,
+      "height": 130
+    },
+    {
+      "id": "b",
+      "source": "별이 떨어졌어!",
+      "target": "A star fell!",
+      "x": 316,
+      "y": 970,
+      "width": 420,
+      "height": 130
+    }
+  ],
+  "2": [
+    {
+      "id": "a",
+      "source": "어디로 갔지?",
+      "target": "Where did it go?",
+      "x": 70,
+      "y": 90,
+      "width": 400,
+      "height": 130
+    },
+    {
+      "id": "b",
+      "source": "저기 반짝여!",
+      "target": "Over there!",
+      "x": 316,
+      "y": 970,
+      "width": 420,
+      "height": 130
+    }
+  ],
+  "3": [
+    {
+      "id": "a",
+      "source": "찾았다!",
+      "target": "Found it!",
+      "x": 70,
+      "y": 90,
+      "width": 400,
+      "height": 130
+    },
+    {
+      "id": "b",
+      "source": "집에 같이 가자.",
+      "target": "Let's go home.",
+      "x": 316,
+      "y": 970,
+      "width": 420,
+      "height": 130
+    }
+  ]
+}
