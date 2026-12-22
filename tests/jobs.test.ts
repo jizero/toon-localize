@@ -29,3 +29,15 @@ test('ignore stale success and failure, preserve edits during current request', 
   state = reduceJob(state, {type:'success', id, requestId:2, bubbles:pages[2]})
   expect(state[id].bubbles.map(b => b.target)).toEqual(['', pages[2][1].target])
 })
+
+test('retain and restore the edited layer when its ID disappears', () => {
+  const id = 'live-1'
+  let state = reduceJob({}, {type:'start', id, requestId:1})
+  state = reduceJob(state, {type:'success', id, requestId:1, bubbles:pages[1]})
+  state = reduceJob(state, {type:'edit', id, bubbleId:'a', target:'Look!'})
+  const edited = state[id]
+  state = reduceJob(state, {type:'start', id, requestId:2})
+  state = reduceJob(state, {type:'success', id, requestId:2, bubbles:pages[1].slice(1)})
+  expect(state[id]).toEqual({...edited, requestId:2, status:'failure'})
+  expect(reduceJob(state, {type:'restore', id})[id]).toEqual({...edited, requestId:2})
+})

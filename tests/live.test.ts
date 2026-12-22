@@ -50,3 +50,9 @@ it('assigns stable identities by location regardless of output order', async () 
   expect(await response.json()).toEqual(pages[1])
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it('keeps live analysis disabled even with credentials', async () => {
+  vi.stubEnv('TOON_LIVE','0')
+  expect((await submit()).status).toBe(503)
+  expect(fetch).not.toHaveBeenCalled()
+})
