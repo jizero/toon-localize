@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
-import { createDemoAnalyzer } from '../src/demo'
-import { createRequester, reduceJob, type Jobs } from '../src/jobs'
-import pages from '../src/pages.json'
+
+import { createDemoAnalyzer, createRequester, reduceJob, type Jobs } from '../src/features/analyze-page'
+import pages from '../src/features/analyze-page/api/pages.json'
 
 test('retry only the failed page without losing edits', async () => {
   let state: Jobs = {}

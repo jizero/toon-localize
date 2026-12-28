@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { POST } from '../app/api/analyze/route'
-import pages from '../src/pages.json'
+import pages from '../src/features/analyze-page/api/pages.json'
 
 const origin = 'http://127.0.0.1:3000'
 function submit(bytes = readFileSync('public/demo/1.png'), site = origin) {

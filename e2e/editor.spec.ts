@@ -1,4 +1,4 @@
-import pages from '../src/pages.json'
+import pages from '../src/features/analyze-page/api/pages.json'
 import { test, expect } from '@playwright/test'
 import sharp from 'sharp'
 

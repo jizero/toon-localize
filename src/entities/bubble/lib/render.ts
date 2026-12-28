@@ -1,4 +1,4 @@
-import type { Bubble } from './analysis'
+import type { Bubble } from '../model/bubble'
 
 function wrap(ctx: CanvasRenderingContext2D, b: Bubble, limit: number) {
   const lines: string[] = []

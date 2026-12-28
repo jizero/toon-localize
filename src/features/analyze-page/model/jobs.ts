@@ -1,6 +1,6 @@
-import type { Analyze, Bubble } from './analysis'
+import type { Analyze, Bubble } from '@/entities/bubble'
 
-type Job = {
+export type Job = {
   status: 'loading' | 'success' | 'failure'
   requestId: number
   bubbles: Bubble[]

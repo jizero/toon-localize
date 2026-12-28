@@ -53,4 +53,4 @@ for (const [i, [a,b,c,d,sky,glow]] of scenes.entries()) {
     </g>${balloons}</svg>`
   await sharp(Buffer.from(svg)).png().toFile(`public/demo/${id}.png`)
 }
-writeFileSync('src/pages.json', JSON.stringify(pages,null,2)+'\n')
+writeFileSync('src/features/analyze-page/api/pages.json', JSON.stringify(pages,null,2)+'\n')

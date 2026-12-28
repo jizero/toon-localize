@@ -1,4 +1,5 @@
-import { validateBubbles } from './analysis'
+import { SAMPLE_SIZE } from '@/shared/config'
+import { validateBubbles } from '../model/bubble'
 
 const properties = {
   source:{type:'string'}, target:{type:'string'},
@@ -31,9 +32,9 @@ export async function analyzeSample(image: Buffer, key: string, model: string) {
   const raw = JSON.parse(message.content.find((item:{type:string}) => item.type === 'output_text').text)
   // All three samples have one bubble in each half. Reject ambiguous matches.
   const bubbles = validateBubbles(raw.bubbles.map((box:{y:number}) => ({
-    ...box, id:box.y < 600 ? 'a' : 'b'
-  })), 800, 1200).sort((a,b) => a.y-b.y)
-  if (bubbles.length !== 2 || bubbles[0].y + bubbles[0].height > 600) {
+    ...box, id:box.y < SAMPLE_SIZE.height / 2 ? 'a' : 'b'
+  })), SAMPLE_SIZE.width, SAMPLE_SIZE.height).sort((a,b) => a.y-b.y)
+  if (bubbles.length !== 2 || bubbles[0].y + bubbles[0].height > SAMPLE_SIZE.height / 2) {
     throw new Error('Unexpected sample layout')
   }
   return bubbles
