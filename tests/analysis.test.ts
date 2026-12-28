@@ -16,10 +16,9 @@ it('fails only page two once per demo without network calls', async () => {
   vi.stubGlobal('fetch', fetch)
   try {
     const analyze = createDemoAnalyzer()
-    const image = new Blob()
-    await expect(analyze(image,'2')).rejects.toThrow()
+    await expect(analyze('2')).rejects.toThrow()
     for (const id of ['1','2','3','2']) {
-      const bubbles = await analyze(image,id)
+      const bubbles = await analyze(id)
       expect(bubbles.length).toBeGreaterThan(0)
       expect(validateBubbles(bubbles,800,1200)).toEqual(bubbles)
     }

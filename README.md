@@ -62,18 +62,18 @@ flowchart LR
 [Feature-Sliced Design](https://feature-sliced.design/)을 Next.js App Router에 맞춰 적용했습니다. 위 레이어는 아래 레이어만 가져올 수 있고, 다른 슬라이스는 공개 `index`로만 가져옵니다. [아키텍처 문서](docs/superpowers/specs/fsd-architecture.md)에 레이어 규칙, 디자인 시스템, API 흐름 다이어그램과 다른 프로젝트에 적용하는 순서를 정리했습니다.
 
 ```text
-app/                         Next 라우팅만 (page, layout, api/analyze/route.ts)
+app/                         Next 라우팅 + 서버 전용 OpenAI 호출 (api/analyze/{route,openai}.ts)
 src/
-├─ views/studio              화면 상태 소유: 작업 reducer, 선택, 저장 가능 여부
+├─ views/studio              위젯 조립, 선택·모드 상태, 캔버스 렌더 훅(저장 가능 여부)
 ├─ widgets/                  props만 받는 UI 블록
 │  ├─ studio-header          브랜드, 데모/실제 AI 전환, PNG 저장
 │  ├─ page-list              이미지 목록, 상태, 재시도
 │  ├─ preview-stage          원본 크기 캔버스를 CSS로 축소한 미리보기
 │  └─ review-panel           원문·번역 편집, 넘침·공백 경고, 복원
 ├─ features/
-│  ├─ analyze-page           이미지별 요청 번호 reducer, 데모/실제 analyzer
+│  ├─ analyze-page           useAnalysis: 이미지별 요청 번호 reducer, 데모/실제 전환, 전송 확인
 │  └─ export-png             원본 해상도 PNG 다운로드
-├─ entities/bubble           Bubble 계약 검증, 캔버스 조판, 서버 전용 OpenAI 호출(server.ts)
+├─ entities/bubble           Bubble 계약 검증, 캔버스 조판
 └─ shared/
    ├─ api                    fetch 단일 창구 (2xx 아니면 ApiError)
    ├─ config                 샘플 ID, 800×1200 크기, 경로
@@ -82,7 +82,7 @@ tests/                       Vitest: 계약, 상태, 서버 경계, API 창구, 
 e2e/                         Playwright: 재시도·넘침·저장·모바일·복원 시나리오
 ```
 
-디자인 시스템은 세 층입니다. 색·글꼴·반경은 `tokens.css`의 CSS 변수에만 있고, primitive 컴포넌트는 그 변수만 읽으며, 위젯 CSS는 배치만 담당합니다. 브랜드 색을 바꾸려면 토큰 파일 하나만 고치면 됩니다.
+디자인 시스템은 세 층입니다. 색과 공용 크기·반경은 `tokens.css`의 CSS 변수에만 있고, primitive 컴포넌트는 `@layer ui` 안에서 그 변수를 읽습니다. 위젯은 레이어 밖에서 클래스 하나로 primitive를 덮어쓰므로 CSS 로드 순서에 영향을 받지 않습니다. 브랜드 색을 바꾸려면 토큰 파일 하나만 고치면 됩니다.
 
 ## 로컬 실행
 

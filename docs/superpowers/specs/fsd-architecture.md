@@ -1,12 +1,12 @@
 # 프론트엔드 아키텍처: FSD + 토큰 기반 디자인 시스템
 
-다른 Next.js(App Router) 프로젝트에 그대로 옮겨 쓸 수 있도록 정리한 구조 규칙이다. ToonLocalize가 기준 구현이며, 규칙은 [`tests/architecture.test.ts`](../../../tests/architecture.test.ts)가 강제한다.
+다른 Next.js(App Router) 프로젝트에 그대로 옮겨 쓸 수 있도록 정리한 구조 규칙이다. ToonLocalize가 기준 구현이며, 규칙은 [`tests/architecture.test.ts`](../../../tests/architecture.test.ts)가 `src/`와 `app/` 전체에 대해 강제한다.
 
 ## 1. 레이어
 
 ```mermaid
 flowchart TD
-  route["app/ (Next 라우팅)<br/>page.tsx · layout.tsx · api/*/route.ts"]
+  route["app/ (Next 라우팅)<br/>page.tsx · layout.tsx · api/*/route.ts + 서버 전용 연동"]
   views["views<br/>화면 하나 = 상태 소유자"]
   widgets["widgets<br/>독립 UI 블록 (props만 받음)"]
   features["features<br/>사용자 행동: 분석 요청, PNG 저장"]
@@ -20,20 +20,21 @@ flowchart TD
 
 | 레이어 | 이 프로젝트의 슬라이스 | 넣는 것 | 넣지 않는 것 |
 | --- | --- | --- | --- |
-| `app/` (루트) | `page.tsx`, `layout.tsx`, `api/analyze/route.ts` | Next 파일 규칙, 서버 핸들러, 전역 CSS import | 화면 로직 |
-| `views` | `studio` | 화면 단위 상태(`useReducer`, 선택, 에러), 위젯 조립 | 스타일 세부, fetch 직접 호출 |
+| `app/` (루트) | `page.tsx`, `layout.tsx`, `api/analyze/{route,openai}.ts` | Next 파일 규칙, 서버 핸들러와 그 핸들러만 쓰는 비밀 키 연동, 전역 CSS import | 화면 로직 |
+| `views` | `studio` | 화면에만 있는 상태(선택, 모드), 캔버스 렌더 훅, 위젯 조립 | 도메인 로직, fetch 직접 호출 |
 | `widgets` | `studio-header`, `page-list`, `preview-stage`, `review-panel` | props → 마크업, 이벤트 콜백 | 상태 소유, API 호출 |
-| `features` | `analyze-page`, `export-png` | 사용자 행동 단위 로직(reducer, analyzer, 다운로드) | 화면 배치 |
-| `entities` | `bubble` | 도메인 타입, 검증, 순수 렌더링, 서버 전용 외부 연동(`server.ts`) | UI 상태 |
+| `features` | `analyze-page`, `export-png` | 사용자 행동 단위 로직. `useAnalysis` 훅이 작업 reducer, 요청 번호, 데모/실제 전환, 전송 확인을 소유 | 화면 배치 |
+| `entities` | `bubble` | 도메인 타입, 검증, 순수 렌더링 | UI 상태, 비밀 키 |
 | `shared` | `api`, `config`, `ui` | 도메인을 모르는 공용 코드 | 비즈니스 규칙 |
 
 ### Import 규칙 (테스트로 강제)
 
 1. **아래 방향만** 가져온다. `entities`가 `features`를 import하면 실패한다.
 2. **같은 레이어의 다른 슬라이스는 금지**다(`shared` 제외). 두 위젯이 같은 걸 필요로 하면 아래 레이어로 내린다.
-3. 다른 슬라이스는 **`@/` 별칭 + 공개 index로만** 가져온다. `@/features/analyze-page/model/jobs` 같은 깊은 경로는 실패한다. 예외는 서버 전용 진입점 `@/entities/<slice>/server`이다.
+3. 다른 슬라이스는 **`@/` 별칭 + 공개 index로만** 가져온다. `@/features/analyze-page/model/jobs` 같은 깊은 경로는 실패한다. 루트 `app/`도 같은 규칙을 따른다. 예외는 없다.
 4. **같은 슬라이스 안에서는 상대 경로**를 쓴다.
 5. `src/` 바로 아래에는 레이어 폴더만 둔다.
+6. 검사는 작은따옴표·큰따옴표, `export … from`, 동적 `import()`를 모두 잡는다.
 
 ### Next.js에서의 이름 결정
 
@@ -70,9 +71,11 @@ flowchart LR
 
 규칙:
 
-- **값은 토큰에만 있다.** 컴포넌트 CSS는 색, 글꼴 크기, 반경을 `var(--…)`로만 쓴다. 브랜드를 바꾸면 `tokens.css` 한 파일만 고친다.
+- **색은 토큰에만 있다.** 어떤 CSS에도 색 값을 직접 쓰지 않는다. 두 곳 이상에서 쓰는 글꼴 크기, 반경, 그림자도 토큰이다. 위젯 하나에서만 쓰는 크기(로고 20px 등)는 그 위젯 CSS에 둔다. 브랜드를 바꾸면 `tokens.css` 한 파일만 고친다.
+- 캔버스로 그리는 결과물(`entities/bubble/lib/render.ts`)의 글자색은 토큰을 쓰지 않는다. 내보낸 PNG는 UI 테마를 따라가면 안 되기 때문이다.
 - **Primitives는 상태가 없다.** variant/tone 같은 props로 모양만 고르고 나머지 HTML 속성은 그대로 넘긴다. `Button`은 진짜 `<button>`이라 접근성 이름과 `disabled`가 그대로 유지된다.
-- **Widget CSS는 배치만 한다**(grid, gap, 반응형). primitive의 모양을 덮어써야 하면 `.panel .cardTitle`처럼 부모 클래스로 특이도를 올린다. CSS Modules 로드 순서에 기대지 않기 위해서다.
+- **Primitives는 `@layer ui` 안에 있다.** 레이어 밖(unlayered)의 위젯 CSS는 특이도와 CSS 청크 로드 순서에 상관없이 항상 이긴다. 그래서 위젯은 `.cardTitle`, `.save`처럼 클래스 하나로 primitive를 덮어쓴다. `.card .x` 같은 이중 클래스나 `h2` 같은 내부 태그 선택자는 쓰지 않는다.
+- 레이어 순서는 `tokens.css`의 `@layer base, ui;`에서 한 번만 선언한다. 리셋(`button { font: inherit }` 등)도 `base` 레이어에 넣는다. 리셋이 레이어 밖에 있으면 요소 선택자가 레이어 안의 클래스를 이겨서 primitive 글꼴이 깨진다.
 - 새 모양이 두 위젯에서 필요해지면 primitive나 variant로 올린다. 한 곳에서만 쓰면 위젯 CSS에 둔다.
 
 ## 3. API 연동 창구
@@ -83,9 +86,9 @@ sequenceDiagram
   participant F as features/analyze-page
   participant A as shared/api
   participant R as app/api/analyze/route.ts
-  participant E as entities/bubble/server
+  participant E as app/api/analyze/openai.ts
   participant O as OpenAI
-  V->>F: request(key, analyzeLive)
+  V->>F: analysis.analyze(id)
   F->>A: api.blob(sampleUrl) · api.json('/api/analyze')
   A->>R: fetch (2xx 아니면 ApiError)
   R->>E: analyzeSample(image, key, model)
@@ -99,7 +102,7 @@ sequenceDiagram
 
 - 브라우저의 모든 HTTP 호출은 `@/shared/api`의 `api.json` / `api.blob`을 거친다. 2xx가 아니면 `ApiError(status, path)`를 던지므로 호출부는 `try/catch` 하나로 끝난다.
 - 엔드포인트별 함수는 그것을 쓰는 feature의 `api/` 폴더에 둔다(`features/analyze-page/api/live.ts`). `shared/api`는 도메인을 모른다.
-- 비밀 키를 쓰는 외부 연동은 `entities/<slice>/api/*`에 두고 `server.ts`로만 노출한다. 클라이언트 index에서 export하지 않는다.
+- 비밀 키를 쓰는 외부 연동은 그것을 부르는 route 옆(`app/api/<name>/`)에 둔다. `src/`에 두지 않으므로 클라이언트 코드가 import할 경로 자체가 없다.
 - 응답은 경계에서 한 번 더 검증한다(`validateBubbles`). 서버와 클라이언트 둘 다 같은 함수를 쓴다.
 
 ## 4. 새 프로젝트에 적용하는 순서
@@ -113,4 +116,4 @@ sequenceDiagram
 
 ## 이 구조로 옮기며 잡은 회귀
 
-`request(key, …)`는 상태 키(`live-1`)를 analyzer의 두 번째 인자로 넘긴다. 기존 코드는 클로저로 샘플 ID를 잡고 있었는데, analyzer를 `features`로 분리하면서 `/demo/live-1.png`를 요청하게 됐다. 단위 테스트는 통과했고 e2e "전송 취소 및 재분석 실패 후 복원"만 실패했다. view에서 `image => analyzeLive(image, id)`로 샘플 ID를 명시해 고쳤다. **레이어를 나눌 때는 상태 키와 도메인 ID가 섞여 전달되는 곳을 먼저 찾는다.**
+`request(key, …)`는 상태 키(`live-1`)를 analyzer의 두 번째 인자로 넘긴다. 기존 코드는 클로저로 샘플 ID를 잡고 있었는데, analyzer를 `features`로 분리하면서 `/demo/live-1.png`를 요청하게 됐다. 단위 테스트는 통과했고 e2e "전송 취소 및 재분석 실패 후 추가 전송 없이 복원"만 실패했다. 이후 리뷰를 반영해 `createRequester(jobKey, run)`이 작업 키와 실행 함수를 따로 받게 바꿨고, analyzer는 샘플 ID만 받는다. 같은 e2e가 이제 요청 헤더 `x-confirm-image`가 `'1'`인지 직접 확인한다. **레이어를 나눌 때는 상태 키와 도메인 ID가 섞여 전달되는 곳을 먼저 찾는다.**

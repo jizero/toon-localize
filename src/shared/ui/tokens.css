@@ -1,4 +1,8 @@
-/* Design tokens. Components read only these variables; change the brand here. */
+/* Design tokens. Colors live only here; shared sizes, radii and shadows too.
+   Cascade layers: primitives (ui) sit in a layer, so any unlayered widget class overrides them
+   with one selector, regardless of CSS chunk order. */
+@layer base, ui;
+
 :root {
   --color-text: #201e30;
   --color-muted: #69667b;
@@ -23,6 +27,7 @@
   --font-size-sm: 13px;
   --font-size-md: 14px;
   --font-size-lg: 16px;
+  --font-size-field: 15px;
   --font-weight-strong: 650;
 
   --radius-sm: 6px;
@@ -31,6 +36,8 @@
   --shadow-raised: 0 8px 26px #1e183421;
 }
 
-*, *::before, *::after { box-sizing: border-box }
-body { margin: 0; font: var(--font-body); color: var(--color-text); background: var(--color-surface) }
-button { cursor: pointer; font: inherit }
+@layer base {
+  *, *::before, *::after { box-sizing: border-box }
+  body { margin: 0; font: var(--font-body); color: var(--color-text); background: var(--color-surface) }
+  button { cursor: pointer; font: inherit }
+}

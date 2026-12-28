@@ -8,7 +8,7 @@ export type Bubble = {
   height: number
 }
 
-export type Analyze = (image: Blob, id: string) => Promise<Bubble[]>
+export type Analyze = (id: string) => Promise<Bubble[]>
 
 export function validateBubbles(raw: unknown, width: number, height: number): Bubble[] {
   if (!Array.isArray(raw) || ![width, height].every(n => Number.isSafeInteger(n) && n > 0)) {
