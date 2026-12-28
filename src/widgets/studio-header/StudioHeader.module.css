@@ -1,0 +1,14 @@
+.bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--color-line) }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 20px; letter-spacing: -.8px }
+.logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-lg); color: var(--color-on-accent); background: var(--color-accent) }
+.languages { display: flex; align-items: center; gap: 9px; margin-left: auto; font-size: var(--font-size-sm); font-weight: 600 }
+.languages svg { color: var(--color-subtle) }
+@media (max-width: 900px) { .bar { padding: 14px; gap: 8px; flex-wrap: wrap } }
+@media (max-width: 660px) {
+  .brand { font-size: 16px }
+  .languages { font-size: var(--font-size-xs); gap: 3px }
+}
+@media (max-width: 470px) {
+  .languages { display: none }
+  .save { margin-left: auto; padding: 9px; font-size: var(--font-size-sm) }
+}

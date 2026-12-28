@@ -1,0 +1,43 @@
+/* Design tokens. Colors live only here; shared sizes, radii and shadows too.
+   Cascade layers: primitives (ui) sit in a layer, so any unlayered widget class overrides them
+   with one selector, regardless of CSS chunk order. */
+@layer base, ui;
+
+:root {
+  --color-text: #201e30;
+  --color-muted: #69667b;
+  --color-subtle: #858198;
+  --color-line: #e6e6ef;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8f7fe;
+  --color-surface-selected: #f6f4ff;
+  --color-canvas: #f3f3f9;
+  --color-canvas-dot: #dedde9;
+  --color-field: #fafafd;
+  --color-field-line: #dcdbe8;
+  --color-accent: #6840df;
+  --color-accent-hover: #522cbc;
+  --color-accent-soft: #f1edff;
+  --color-success: #13775c;
+  --color-danger: #bc3d20;
+  --color-on-accent: #ffffff;
+
+  --font-body: 14px/1.5 system-ui, sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-field: 15px;
+  --font-weight-strong: 650;
+
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --shadow-raised: 0 8px 26px #1e183421;
+}
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box }
+  body { margin: 0; font: var(--font-body); color: var(--color-text); background: var(--color-surface) }
+  button { cursor: pointer; font: inherit }
+}

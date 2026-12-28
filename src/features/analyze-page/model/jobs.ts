@@ -1,6 +1,6 @@
-import type { Analyze, Bubble } from './analysis'
+import type { Bubble } from '@/entities/bubble'
 
-type Job = {
+export type Job = {
   status: 'loading' | 'success' | 'failure'
   requestId: number
   bubbles: Bubble[]
@@ -51,11 +51,12 @@ export function reduceJob(state: Jobs, event: JobEvent): Jobs {
 
 export function createRequester(dispatch: (event: JobEvent) => void) {
   let sequence = 0
-  return async (id: string, image: Blob, analyze: Analyze) => {
+  // `id` names the job slot ('2' or 'live-2'); `run` already knows which sample to analyze.
+  return async (id: string, run: () => Promise<Bubble[]>) => {
     const requestId = ++sequence
     dispatch({ type: 'start', id, requestId })
     try {
-      const bubbles = await analyze(image, id)
+      const bubbles = await run()
       dispatch({ type: 'success', id, requestId, bubbles })
     } catch {
       dispatch({ type: 'failure', id, requestId })

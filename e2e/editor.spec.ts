@@ -1,4 +1,4 @@
-import pages from '../src/pages.json'
+import pages from '../src/features/analyze-page/api/pages.json'
 import { test, expect } from '@playwright/test'
 import sharp from 'sharp'
 
@@ -37,8 +37,11 @@ test('공백 번역 저장 차단', async ({page}) => {
 
 test('전송 취소 및 재분석 실패 후 추가 전송 없이 복원', async ({page}) => {
   let calls = 0
-  await page.route('**/api/analyze', route => ++calls === 1
-    ? route.fulfill({json:pages[1]}) : route.fulfill({status:502}))
+  const sent: (string | undefined)[] = []
+  await page.route('**/api/analyze', route => {
+    sent.push(route.request().headers()['x-confirm-image'])
+    return ++calls === 1 ? route.fulfill({json:pages[1]}) : route.fulfill({status:502})
+  })
   await page.goto('/')
   await page.getByText('데모 · 실제 AI로 전환').click()
   const send = page.getByText('1번 원본을 OpenAI로 전송해 분석')
@@ -59,4 +62,6 @@ test('전송 취소 및 재분석 실패 후 추가 전송 없이 복원', async
   await expect(input).toHaveValue('Keep me')
   await expect(save).toBeEnabled()
   expect(calls).toBe(2)
+  // The job key is 'live-1'; the request must still name the sample itself.
+  expect(sent).toEqual(['1', '1'])
 })
